@@ -3,6 +3,11 @@
 import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireBusiness } from "@/lib/require-auth";
+import { LOW_STOCK_THRESHOLD } from "@/lib/low-stock";
+import { availableStock, stockInclude } from "@/lib/stock";
+
+// Productos con stock bajo que se listan en el dashboard; del resto solo se dice cuántos son
+const LOW_STOCK_SHOWN = 10;
 
 async function getMonthlyData(businessId: string, year: number) {
   const months = [];
@@ -147,18 +152,29 @@ export async function getFinancialDashboard() {
   return { salesThisMonth, totalSales, purchasesThisMonth, expensesThisMonth, monthlyData, businessLineData, yearlySummaryData };
 }
 
+// Productos activos con LOW_STOCK_THRESHOLD unidades o menos, del más urgente al menos (US-37).
+// Los que no tienen artículo de inventario (arreglos, servicios) no llevan stock y no cuentan.
+async function getLowStock(businessId: string) {
+  const products = await prisma.product.findMany({
+    where: { businessId, isActive: true, inventoryItemId: { not: null } },
+    select: { id: true, name: true, inventoryItem: { select: stockInclude } },
+  });
+  const low = products
+    .flatMap(({ id, name, inventoryItem }) => (inventoryItem ? [{ id, name, available: availableStock(inventoryItem) }] : []))
+    .filter((p) => p.available <= LOW_STOCK_THRESHOLD)
+    .sort((a, b) => a.available - b.available || a.name.localeCompare(b.name, "es"));
+  return { total: low.length, products: low.slice(0, LOW_STOCK_SHOWN) };
+}
+
 // Pedidos por atender, ventas recientes y stock: todos los roles del negocio (US-62).
 export async function getOperationalDashboard() {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY, UserRole.ACCOUNTANT]);
 
-  const [pendingOrders, inProgressOrders, lowStockProducts, recentSales] = await Promise.all([
+  const [pendingOrders, inProgressOrders, lowStock, recentSales] = await Promise.all([
     prisma.sale.count({ where: { businessId, status: "PENDING" } }),
     prisma.sale.count({ where: { businessId, status: "IN_PROGRESS" } }),
-    prisma.product.findMany({
-      where: { businessId, isActive: true },
-      select: { id: true, name: true },
-      take: 5,
-    }),
+    // Si falla solo el stock, los pedidos y las ventas se siguen mostrando
+    getLowStock(businessId).catch(() => null),
     prisma.sale.findMany({
       where: { businessId },
       select: { id: true, clientName: true, createdAt: true, totalAmount: true, status: true },
@@ -167,5 +183,5 @@ export async function getOperationalDashboard() {
     }),
   ]);
 
-  return { pendingOrders, inProgressOrders, lowStockProducts, recentSales };
+  return { pendingOrders, inProgressOrders, lowStock, recentSales };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { LOW_STOCK_THRESHOLD } from "@/lib/low-stock";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Plus, Search, ChevronLeft, ChevronRight, Pencil, PackageMinus } from "lucide-react";
@@ -170,7 +171,7 @@ export default function InventarioContent({ items }: Props) {
                     {item.totalQuantityAdjusted}
                   </td>
                   <td className="py-3 px-4 text-right font-semibold">
-                    <span className={item.availableStock <= 0 ? "text-red-600" : item.availableStock <= 3 ? "text-amber-600" : "text-gray-900"}>
+                    <span className={item.availableStock <= 0 ? "text-red-600" : item.availableStock <= LOW_STOCK_THRESHOLD ? "text-amber-600" : "text-gray-900"}>
                       {/* Stock negativo = unidades pedidas bajo pedido que aún no se compran (US-64) */}
                       {item.availableStock < 0 ? `faltan ${-item.availableStock}` : item.availableStock}
                     </span>
