@@ -1,6 +1,8 @@
+import { requirePageRole } from "@/lib/require-page-role";
 import RecurringExpenseForm from "@/components/admin/RecurringExpenseForm";
 
-export default function NuevoEgresoFijoPage() {
+export default async function NuevoEgresoFijoPage() {
+  await requirePageRole(["ADMIN"], "/admin/egresos");
   return (
     <div className="space-y-6 max-w-2xl">
       <div>

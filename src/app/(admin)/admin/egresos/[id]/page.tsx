@@ -1,3 +1,4 @@
+import { requirePageRole } from "@/lib/require-page-role";
 import ExpenseForm from "@/components/admin/ExpenseForm";
 import { getExpense } from "@/actions/expenses";
 import { notFound } from "next/navigation";
@@ -7,6 +8,7 @@ interface EgresoPageProps {
 }
 
 export default async function EgresoPage({ params }: EgresoPageProps) {
+  await requirePageRole(["ADMIN"], "/admin/egresos");
   const { id } = await params;
   const expense = await getExpense(id);
   if (!expense) notFound();

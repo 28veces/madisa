@@ -13,7 +13,7 @@ const partnerSchema = z.object({
 });
 
 export async function getPartners() {
-  const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY, UserRole.ACCOUNTANT]);
+  const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.ACCOUNTANT]);
   return prisma.partner.findMany({
     where: { businessId },
     orderBy: { order: "asc" },

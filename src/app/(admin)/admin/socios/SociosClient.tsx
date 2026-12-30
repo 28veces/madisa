@@ -18,9 +18,11 @@ interface Partner {
 interface Props {
   partners: Partner[];
   totalPct: number;
+  // Solo el ADMIN gestiona socios (las actions lo vuelven a exigir en el servidor)
+  canManage: boolean;
 }
 
-export default function SociosClient({ partners, totalPct }: Props) {
+export default function SociosClient({ partners, totalPct, canManage }: Props) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -117,14 +119,14 @@ export default function SociosClient({ partners, totalPct }: Props) {
             <tr className="border-b bg-gray-50">
               <th className="text-left py-3 px-4 font-medium text-gray-600">Socio</th>
               <th className="text-right py-3 px-4 font-medium text-gray-600">% Ganancias</th>
-              <th className="text-right py-3 px-4 font-medium text-gray-600">Acciones</th>
+              {canManage && <th className="text-right py-3 px-4 font-medium text-gray-600">Acciones</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
             {partners.length === 0 && (
               <tr>
-                <td colSpan={3} className="text-center py-8 text-gray-400">
-                  Sin socios. Agrega el primero.
+                <td colSpan={canManage ? 3 : 2} className="text-center py-8 text-gray-400">
+                  {canManage ? "Sin socios. Agrega el primero." : "Sin socios registrados."}
                 </td>
               </tr>
             )}
@@ -144,29 +146,31 @@ export default function SociosClient({ partners, totalPct }: Props) {
                     <span className="text-gray-700">{Number(p.percentage).toFixed(1)}%</span>
                   )}
                 </td>
-                <td className="py-3 px-4 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    {editingId === p.id ? (
-                      <>
-                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700" onClick={() => handleSaveEdit(p.id, p.order)} disabled={loading}>
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-gray-500" onClick={() => setEditingId(null)}>
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700" onClick={() => handleEdit(p)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:text-red-600" onClick={() => handleDelete(p.id)} disabled={loading}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </td>
+                {canManage && (
+                  <td className="py-3 px-4 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      {editingId === p.id ? (
+                        <>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-green-600 hover:text-green-700" onClick={() => handleSaveEdit(p.id, p.order)} disabled={loading}>
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-gray-500" onClick={() => setEditingId(null)}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700" onClick={() => handleEdit(p)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-red-400 hover:text-red-600" onClick={() => handleDelete(p.id)} disabled={loading}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
 
@@ -193,7 +197,7 @@ export default function SociosClient({ partners, totalPct }: Props) {
           </tbody>
         </table>
 
-        {!showNew && (
+        {canManage && !showNew && (
           <div className="px-4 py-3 border-t border-gray-100">
             <Button type="button" variant="outline" size="sm" onClick={() => setShowNew(true)}>
               <Plus className="h-4 w-4 mr-1" /> Agregar socio
