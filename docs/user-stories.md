@@ -207,14 +207,18 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
 
 ## Épico I — Dashboard
 
-- **US-36** ✅ Como `ADMIN`/`SECRETARY`/`ACCOUNTANT`, quiero ver un resumen del mes (ventas, gastos, margen), ventas recientes, productos con poco stock y gráficas de tendencia anual, todo aislado a mi negocio.
+- **US-36** ✅ Como `ADMIN`/`SECRETARY`/`ACCOUNTANT`, quiero ver un resumen del mes (ventas, gastos, margen), ventas recientes, productos con poco stock y gráficas de tendencia anual, todo aislado a mi negocio. Desde US-62 la `SECRETARY` ve solo la parte operativa.
   `src/app/(admin)/admin/page.tsx`
 - **US-37** ⬜ Como `ADMIN`, quiero que "productos con stock bajo" use un umbral real (hoy solo lista 5 productos activos, no calcula si el stock está realmente bajo).
-- **US-62** ⬜ Como `ADMIN`, quiero decidir qué cifras del dashboard ve cada rol y que se obtengan con una Server Action, para que la secretaria no vea ventas, gastos y margen si no corresponde (hallazgo M2 de `docs/seguridad/2026-10-15-revision-2.md`).
+- **US-62** ✅ Como `ADMIN`, quiero decidir qué cifras del dashboard ve cada rol y que se obtengan con una Server Action, para que la secretaria no vea ventas, gastos y margen si no corresponde (hallazgo M2 de `docs/seguridad/2026-10-15-revision-2.md`).
   - Criterio: las consultas del dashboard salen de `src/app/(admin)/admin/page.tsx` y pasan a una Server Action con `requireBusiness` y roles explícitos.
   - Criterio: una `SECRETARY` no ve los totales de ventas, gastos ni margen del mes (o los ve, si el negocio lo decide así; la decisión queda escrita en la historia).
   - Criterio: `ADMIN` y `ACCOUNTANT` ven el mismo dashboard que hoy.
   - Criterio: un rol sin permiso que invoca la action directamente recibe "Sin permiso".
+  - Criterio (2026-12-29), decisión del responsable: la `SECRETARY` ve solo lo operativo (pedidos pendientes y en proceso, ventas recientes y productos con stock bajo). Ventas totales, gastos, margen y gráficas son solo para `ADMIN` y `ACCOUNTANT`.
+  - Criterio (2026-12-29): `getTotalExpenses`, `getExpensesByMonth` y `getTotalInvestments` también exigen `ADMIN` o `ACCOUNTANT` (hallazgo B8 de la misma revisión).
+  - Verificado (2026-12-29) con Playwright, comparando el código anterior y el nuevo sobre la misma base temporal: `ADMIN` y `ACCOUNTANT` ven el mismo texto y las mismas gráficas (el texto del contador difirió en la primera de cinco corridas, sin causa identificada, y coincidió en las otras cuatro); la `SECRETARY` no recibe ninguna de las cuatro cifras ni siquiera en el HTML; al invocar cada acción financiera recibe "Sin permiso", y sin sesión, "No autenticado".
+  `src/actions/dashboard.ts:getFinancialDashboard`, `src/actions/dashboard.ts:getOperationalDashboard`, `src/app/(admin)/admin/page.tsx`, `src/actions/expenses.ts`, `src/actions/investments.ts`
 
 ## Épico J — Usuarios del negocio
 

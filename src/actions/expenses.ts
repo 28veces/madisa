@@ -192,7 +192,7 @@ export async function getExpense(id: string) {
 }
 
 export async function getTotalExpenses(month?: Date, year?: number) {
-  const { businessId } = await requireBusiness();
+  const { businessId } = await requireBusiness(["ADMIN", "ACCOUNTANT"]);
 
   try {
     const expenses = await prisma.expense.findMany({
@@ -220,7 +220,7 @@ export async function getTotalExpenses(month?: Date, year?: number) {
 }
 
 export async function getExpensesByMonth(year: number) {
-  const { businessId } = await requireBusiness();
+  const { businessId } = await requireBusiness(["ADMIN", "ACCOUNTANT"]);
 
   try {
     const expenses = await prisma.expense.findMany({

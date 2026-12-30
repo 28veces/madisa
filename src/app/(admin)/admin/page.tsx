@@ -1,167 +1,18 @@
 export const dynamic = "force-dynamic";
 
-import { prisma } from "@/lib/prisma";
+import { UserRole } from "@prisma/client";
 import { requireBusiness } from "@/lib/require-auth";
 import MetricCard from "@/components/admin/MetricCard";
 import SalesChart from "@/components/admin/SalesChart";
 import BusinessLineChart from "@/components/admin/BusinessLineChart";
 import YearlySummaryChart from "@/components/admin/YearlySummaryChart";
 import Link from "next/link";
-import { DollarSign, ShoppingBag, TrendingDown, Package, AlertTriangle, CalendarClock } from "lucide-react";
+import { DollarSign, ShoppingBag, TrendingDown, Package, AlertTriangle, CalendarClock, ClipboardList } from "lucide-react";
+import { getFinancialDashboard, getOperationalDashboard } from "@/actions/dashboard";
 import { countDueRecurringExpenses } from "@/actions/recurring-expenses";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-
-async function getMonthlyData(businessId: string, year: number) {
-  const months = [];
-  const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-
-  for (let i = 0; i < 12; i++) {
-    const start = new Date(Date.UTC(year, i, 1));
-    const end = new Date(Date.UTC(year, i + 1, 0, 23, 59, 59, 999));
-
-    const [salesAgg, expensesAgg, purchasesAgg] = await Promise.all([
-      prisma.sale.aggregate({
-        where: { businessId, createdAt: { gte: start, lte: end }, status: { not: "CANCELLED" } },
-        _sum: { totalAmount: true },
-      }),
-      prisma.expense.aggregate({
-        where: { businessId, expenseDate: { gte: start, lte: end } },
-        _sum: { amount: true },
-      }),
-      prisma.purchase.aggregate({
-        where: { businessId, purchaseDate: { gte: start, lte: end } },
-        _sum: { totalAmount: true },
-      }),
-    ]);
-
-    months.push({
-      month: monthNames[i],
-      sales: Number(salesAgg._sum.totalAmount ?? 0),
-      expenses: Number(expensesAgg._sum.amount ?? 0) + Number(purchasesAgg._sum.totalAmount ?? 0),
-    });
-  }
-
-  return months;
-}
-
-async function getBusinessLineDistribution(businessId: string) {
-  const sales = await prisma.sale.findMany({
-    where: { businessId, status: { not: "CANCELLED" } },
-    select: { businessLine: true, totalAmount: true },
-  });
-
-  const distribution: Record<string, number> = {
-    PERSONALIZACION: 0,
-    ARREGLOS: 0,
-    IMPRESIONES: 0,
-    OTRO: 0,
-  };
-
-  sales.forEach((sale) => {
-    const line = sale.businessLine || "OTRO";
-    distribution[line] = (distribution[line] || 0) + Number(sale.totalAmount || 0);
-  });
-
-  return Object.entries(distribution)
-    .filter(([, value]) => value > 0)
-    .map(([name, value]) => ({ name, value }));
-}
-
-async function getYearlySummaryData(businessId: string, year: number) {
-  const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-  const yearStart = new Date(Date.UTC(year, 0, 1));
-  const yearEnd = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
-
-  const [sales, expenses, purchases, investments] = await Promise.all([
-    prisma.sale.findMany({
-      where: { businessId, createdAt: { gte: yearStart, lte: yearEnd }, status: { not: "CANCELLED" } },
-      select: { createdAt: true, totalAmount: true },
-    }),
-    prisma.expense.findMany({
-      where: { businessId, expenseDate: { gte: yearStart, lte: yearEnd } },
-      select: { expenseDate: true, amount: true },
-    }),
-    prisma.purchase.findMany({
-      where: { businessId, purchaseDate: { gte: yearStart, lte: yearEnd } },
-      select: { purchaseDate: true, totalAmount: true },
-    }),
-    prisma.investment.findMany({
-      where: { businessId, purchaseDate: { gte: yearStart, lte: yearEnd } },
-      select: { purchaseDate: true, amount: true },
-    }),
-  ]);
-
-  return monthNames.map((month, i) => {
-    const income = sales
-      .filter((s) => new Date(s.createdAt).getUTCMonth() === i)
-      .reduce((sum, s) => sum + Number(s.totalAmount), 0);
-
-    const expensesTotal = expenses
-      .filter((e) => new Date(e.expenseDate).getUTCMonth() === i)
-      .reduce((sum, e) => sum + Number(e.amount), 0);
-
-    const purchasesTotal = purchases
-      .filter((p) => new Date(p.purchaseDate).getUTCMonth() === i)
-      .reduce((sum, p) => sum + Number(p.totalAmount), 0);
-
-    const investmentsTotal = investments
-      .filter((inv) => new Date(inv.purchaseDate).getUTCMonth() === i)
-      .reduce((sum, inv) => sum + Number(inv.amount), 0);
-
-    return {
-      month,
-      income,
-      expenses: expensesTotal + purchasesTotal,
-      investments: investmentsTotal,
-    };
-  });
-}
-
-async function getDashboardData(businessId: string) {
-  const now = new Date();
-  const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const year = now.getUTCFullYear();
-
-  const [salesThisMonth, totalSales, purchasesThisMonth, expensesThisMonth, lowStockProducts, recentSales, monthlyData, businessLineData, yearlySummaryData] =
-    await Promise.all([
-      prisma.sale.aggregate({
-        where: { businessId, createdAt: { gte: startOfMonth }, status: { not: "CANCELLED" } },
-        _sum: { totalAmount: true },
-        _count: true,
-      }),
-      prisma.sale.aggregate({
-        where: { businessId, status: { not: "CANCELLED" } },
-        _sum: { totalAmount: true },
-        _count: true,
-      }),
-      prisma.purchase.aggregate({
-        where: { businessId, purchaseDate: { gte: startOfMonth } },
-        _sum: { totalAmount: true },
-        _count: true,
-      }),
-      prisma.expense.aggregate({
-        where: { businessId, expenseDate: { gte: startOfMonth } },
-        _sum: { amount: true },
-        _count: true,
-      }),
-      prisma.product.findMany({
-        where: { businessId, isActive: true },
-        take: 5,
-      }),
-      prisma.sale.findMany({
-        where: { businessId },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }),
-      getMonthlyData(businessId, year),
-      getBusinessLineDistribution(businessId),
-      getYearlySummaryData(businessId, year).catch(() => []),
-    ]);
-
-  return { salesThisMonth, totalSales, purchasesThisMonth, expensesThisMonth, lowStockProducts, recentSales, monthlyData, businessLineData, yearlySummaryData };
-}
 
 const statusLabels: Record<string, { label: string; color: string }> = {
   PENDING: { label: "Pendiente", color: "bg-yellow-100 text-yellow-700" },
@@ -170,24 +21,21 @@ const statusLabels: Record<string, { label: string; color: string }> = {
   CANCELLED: { label: "Cancelado", color: "bg-gray-100 text-gray-500" },
 };
 
-const emptyData = {
+const emptyFinancial = {
   salesThisMonth: { _sum: { totalAmount: null }, _count: 0 },
   totalSales: { _sum: { totalAmount: null }, _count: 0 },
   purchasesThisMonth: { _sum: { totalAmount: null }, _count: 0 },
   expensesThisMonth: { _sum: { amount: null }, _count: 0 },
-  lowStockProducts: [],
-  recentSales: [],
   monthlyData: [],
   businessLineData: [],
   yearlySummaryData: [],
 };
 
-export default async function DashboardPage() {
-  const { businessId } = await requireBusiness();
-  const [data, dueRecurring] = await Promise.all([
-    getDashboardData(businessId).catch(() => emptyData),
-    countDueRecurringExpenses().catch(() => 0),
-  ]);
+const emptyOperational = { pendingOrders: 0, inProgressOrders: 0, lowStockProducts: [], recentSales: [] };
+
+type FinancialData = Awaited<ReturnType<typeof getFinancialDashboard>>;
+
+function FinancialSummary({ data }: { data: FinancialData | typeof emptyFinancial }) {
   const salesAmount = Number(data.salesThisMonth._sum.totalAmount ?? 0);
   const purchasesAmount = Number(data.purchasesThisMonth._sum.totalAmount ?? 0);
   const expensesAmount = Number(data.expensesThisMonth._sum.amount ?? 0);
@@ -196,27 +44,7 @@ export default async function DashboardPage() {
   const margin = salesAmount - gastosAmount;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-500 text-sm mt-1">Resumen del negocio este mes</p>
-      </div>
-
-      {dueRecurring > 0 && (
-        <Link
-          href="/admin/egresos"
-          className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100 transition-colors"
-        >
-          <CalendarClock className="h-5 w-5 flex-shrink-0" />
-          <span>
-            {dueRecurring === 1
-              ? "Hay 1 egreso fijo que toca pagar."
-              : `Hay ${dueRecurring} egresos fijos que toca pagar.`}{" "}
-            <span className="font-semibold underline">Revisar en Egresos</span>
-          </span>
-        </Link>
-      )}
-
+    <>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <MetricCard
           title="Ventas este mes"
@@ -257,6 +85,62 @@ export default async function DashboardPage() {
       </div>
 
       <YearlySummaryChart data={data.yearlySummaryData} />
+    </>
+  );
+}
+
+export default async function DashboardPage() {
+  const { role } = await requireBusiness();
+  // La secretaria ve solo lo operativo: las cifras financieras ni se consultan (US-62)
+  const canSeeFinancial = role === UserRole.ADMIN || role === UserRole.ACCOUNTANT;
+  const [data, financial, dueRecurring] = await Promise.all([
+    getOperationalDashboard().catch(() => emptyOperational),
+    canSeeFinancial ? getFinancialDashboard().catch(() => emptyFinancial) : emptyFinancial,
+    countDueRecurringExpenses().catch(() => 0),
+  ]);
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+        <p className="text-gray-500 text-sm mt-1">{canSeeFinancial ? "Resumen del negocio este mes" : "Pedidos y productos del negocio"}</p>
+      </div>
+
+      {dueRecurring > 0 && (
+        <Link
+          href="/admin/egresos"
+          className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100 transition-colors"
+        >
+          <CalendarClock className="h-5 w-5 flex-shrink-0" />
+          <span>
+            {dueRecurring === 1
+              ? "Hay 1 egreso fijo que toca pagar."
+              : `Hay ${dueRecurring} egresos fijos que toca pagar.`}{" "}
+            <span className="font-semibold underline">Revisar en Egresos</span>
+          </span>
+        </Link>
+      )}
+
+      {canSeeFinancial ? (
+        <FinancialSummary data={financial} />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <MetricCard
+            title="Pedidos pendientes"
+            value={String(data.pendingOrders)}
+            subtitle="Por atender"
+            icon={ClipboardList}
+            color="yellow"
+          />
+          <MetricCard
+            title="Pedidos en proceso"
+            value={String(data.inProgressOrders)}
+            subtitle="En preparación"
+            icon={ShoppingBag}
+            color="cyan"
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Ventas recientes */}
