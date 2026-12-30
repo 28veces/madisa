@@ -18,7 +18,7 @@ Backlog: `docs/user-stories.md`. Decisiones técnicas: `docs/decisiones/`. Revis
 
 ## Stack
 
-- Next.js 16.2 (App Router) + React 19.2 + TypeScript. En Next 16 el middleware se llama `src/proxy.ts`.
+- Next.js 16.5 (App Router) + React 19.2 + TypeScript. En Next 16 el middleware se llama `src/proxy.ts`.
 - Prisma 6 sobre PostgreSQL: Neon en producción, contenedor Docker `artemadisa-db` (`docker-compose.yml`) en local.
 - NextAuth v5 beta (Credentials + JWT), contraseñas con bcrypt.
 - Tailwind v4, shadcn/ui, BaseUI, lucide-react, Recharts. Zustand solo para el carrito. React Hook Form + Zod.
