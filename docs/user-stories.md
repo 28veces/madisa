@@ -393,6 +393,12 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Criterio: las Server Actions de egresos e inversiones siguen rechazando a la `SECRETARY` con "Sin permiso"; ocultar el menú no reemplaza esa validación.
   - Verificado (2026-12-29) con Playwright y una base temporal: la `SECRETARY` ve 11 opciones en el menú y las 8 páginas de egresos e inversiones la llevan al dashboard sin error 500; `ADMIN` y `ACCOUNTANT` conservan las 14 opciones y abren las 8 páginas; 13 acciones de egresos e inversiones invocadas como `SECRETARY` responden "Sin permiso".
   `src/components/admin/Sidebar.tsx`, `src/app/(admin)/admin/egresos/layout.tsx`, `src/app/(admin)/admin/inversiones/layout.tsx`
+- **US-78** ⬜ Como `ADMIN`, quiero que cada rol vea solo las secciones y los botones que puede usar en Usuarios, Socios, Egresos e Inversiones, para que nadie encuentre botones que fallan ni mensajes falsos como "Sin usuarios creados".
+  - Criterio: "Usuarios" aparece en el menú solo para el `ADMIN`; `SECRETARY` y `ACCOUNTANT` que abren `/admin/usuarios` por la dirección directa llegan al dashboard.
+  - Criterio: "Socios" no aparece en el menú de la `SECRETARY`; si abre `/admin/socios` o `/admin/configuracion` por la dirección directa, llega al dashboard y no recibe los porcentajes de los socios, tampoco invocando su lectura.
+  - Criterio: el `ACCOUNTANT` ve en Socios los socios, porcentajes y aportes en solo lectura, sin botones de agregar, editar ni eliminar.
+  - Criterio: el `ACCOUNTANT` ve los listados de Egresos e Inversiones sin botones de crear, editar ni eliminar; si abre por la dirección directa una página de crear o editar, llega al listado.
+  - Criterio: el `ADMIN` conserva todas las opciones y botones, y las Server Actions de escritura siguen rechazando a los demás roles con "Sin permiso".
 
 ---
 
