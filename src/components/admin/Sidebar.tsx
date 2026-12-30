@@ -21,6 +21,7 @@ import {
   UserCircle,
   PackageMinus,
 } from "lucide-react";
+import { canSeeFinancials } from "@/lib/roles";
 import { cn, isOptimizableImage } from "@/lib/utils";
 import { signOut } from "next-auth/react";
 
@@ -44,6 +45,7 @@ const navItems = [
 export default function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const items = navItems.filter(({ href }) => href !== "/admin/ganancias" || canSeeFinancials(session?.user?.role));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 flex flex-col">
@@ -72,7 +74,7 @@ export default function Sidebar() {
       </Link>
 
       <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-1">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon }) => {
           const isActive =
             href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
           return (

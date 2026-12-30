@@ -44,7 +44,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   OTROS: "Otros",
 };
 
-export default function SaleForm({ items: allItems }: { items: ItemForSale[] }) {
+export default function SaleForm({ items: allItems, showProfit }: { items: ItemForSale[]; showProfit: boolean }) {
   const router = useRouter();
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -300,7 +300,7 @@ export default function SaleForm({ items: allItems }: { items: ItemForSale[] }) 
                   )}
                 </div>
 
-                <div className="grid grid-cols-6 gap-2">
+                <div className={`grid gap-2 ${showProfit ? "grid-cols-6" : "grid-cols-5"}`}>
                   <div>
                     <Label className="text-xs">Cant.</Label>
                     <Input
@@ -364,16 +364,18 @@ export default function SaleForm({ items: allItems }: { items: ItemForSale[] }) 
                     />
                     <p className="text-[10px] text-gray-400 mt-0.5">Tinta, luz, papel…</p>
                   </div>
-                  <div>
-                    <Label className="text-xs">Ganancia</Label>
-                    <div className={`mt-1 h-9 text-sm flex items-center font-medium rounded px-2 ${
-                      lineGanancia(line) >= 0
-                        ? "text-green-700 bg-green-50"
-                        : "text-red-700 bg-red-50"
-                    }`}>
-                      {formatCurrency(lineGanancia(line))}
+                  {showProfit && (
+                    <div>
+                      <Label className="text-xs">Ganancia</Label>
+                      <div className={`mt-1 h-9 text-sm flex items-center font-medium rounded px-2 ${
+                        lineGanancia(line) >= 0
+                          ? "text-green-700 bg-green-50"
+                          : "text-red-700 bg-red-50"
+                      }`}>
+                        {formatCurrency(lineGanancia(line))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div>
                     {lines.length > 1 && (
                       <div className="flex justify-end h-9 items-end">
@@ -409,12 +411,14 @@ export default function SaleForm({ items: allItems }: { items: ItemForSale[] }) 
           <p className="text-gray-600">Venta total: <span className="font-semibold text-gray-900">{formatCurrency(total)}</span></p>
           <p className="text-gray-600">Valor de compra: <span className="font-semibold text-gray-900">{formatCurrency(totalCompra)}</span></p>
           <p className="text-gray-600">Costo producción: <span className="font-semibold text-gray-900">{formatCurrency(totalProduccion)}</span></p>
-          <p className="text-base font-bold">
-            Ganancia estimada:{" "}
-            <span className={gananciaNeta >= 0 ? "text-green-600" : "text-red-600"}>
-              {formatCurrency(gananciaNeta)}
-            </span>
-          </p>
+          {showProfit && (
+            <p className="text-base font-bold">
+              Ganancia estimada:{" "}
+              <span className={gananciaNeta >= 0 ? "text-green-600" : "text-red-600"}>
+                {formatCurrency(gananciaNeta)}
+              </span>
+            </p>
+          )}
         </div>
       </div>
 

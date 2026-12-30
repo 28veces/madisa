@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { UserRole } from "@prisma/client";
 import { requireBusiness } from "@/lib/require-auth";
+import { canSeeFinancials } from "@/lib/roles";
 import SaleItemsEditor from "./SaleItemsEditor";
 
 const statusLabels: Record<string, { label: string; color: string }> = {
@@ -107,6 +108,7 @@ export default async function SaleDetailPage({ params }: Props) {
       <SaleItemsEditor
         saleId={sale.id}
         totalAmount={Number(sale.totalAmount)}
+        showProfit={canSeeFinancials(role)}
         canEdit={role === UserRole.ADMIN || role === UserRole.SECRETARY}
         items={sale.items.map((item) => ({
           id: item.id,

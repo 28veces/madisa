@@ -32,9 +32,10 @@ interface Props {
   totalAmount: number;
   items: Item[];
   canEdit: boolean;
+  showProfit: boolean;
 }
 
-export default function SaleItemsEditor({ saleId, totalAmount, items, canEdit }: Props) {
+export default function SaleItemsEditor({ saleId, totalAmount, items, canEdit, showProfit }: Props) {
   const router = useRouter();
   const [costs, setCosts] = useState<Costs>(() => initialCosts(items));
   const [saving, setSaving] = useState(false);
@@ -104,7 +105,7 @@ export default function SaleItemsEditor({ saleId, totalAmount, items, canEdit }:
                   <th className="text-right py-2 px-2 font-medium text-gray-600">Valor Compra</th>
                   <th className="text-right py-2 px-2 font-medium text-gray-600">Costo Prod.</th>
                   <th className="text-right py-2 px-2 font-medium text-gray-600">Subtotal</th>
-                  <th className="text-right py-2 px-2 font-medium text-gray-600">Ganancia</th>
+                  {showProfit && <th className="text-right py-2 px-2 font-medium text-gray-600">Ganancia</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -157,9 +158,11 @@ export default function SaleItemsEditor({ saleId, totalAmount, items, canEdit }:
                         )}
                       </td>
                       <td className="text-right py-3 px-2 font-medium">{formatCurrency(subtotal)}</td>
-                      <td className={`text-right py-3 px-2 font-medium ${ganancia >= 0 ? "text-green-600" : "text-red-600"}`}>
-                        {formatCurrency(ganancia)}
-                      </td>
+                      {showProfit && (
+                        <td className={`text-right py-3 px-2 font-medium ${ganancia >= 0 ? "text-green-600" : "text-red-600"}`}>
+                          {formatCurrency(ganancia)}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -192,12 +195,14 @@ export default function SaleItemsEditor({ saleId, totalAmount, items, canEdit }:
               <span className="text-gray-600">Costo producción:</span>
               <span className="font-semibold text-gray-900">{formatCurrency(totalProduccion)}</span>
             </div>
-            <div className="flex justify-between items-center py-3 bg-green-50 px-3 rounded-lg">
-              <span className="font-semibold text-gray-900">Ganancia neta:</span>
-              <span className={`text-lg font-bold ${totalGanancia >= 0 ? "text-green-600" : "text-red-600"}`}>
-                {formatCurrency(totalGanancia)}
-              </span>
-            </div>
+            {showProfit && (
+              <div className="flex justify-between items-center py-3 bg-green-50 px-3 rounded-lg">
+                <span className="font-semibold text-gray-900">Ganancia neta:</span>
+                <span className={`text-lg font-bold ${totalGanancia >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  {formatCurrency(totalGanancia)}
+                </span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

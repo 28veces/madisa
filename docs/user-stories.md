@@ -219,12 +219,17 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Criterio (2026-12-29): `getTotalExpenses`, `getExpensesByMonth` y `getTotalInvestments` también exigen `ADMIN` o `ACCOUNTANT` (hallazgo B8 de la misma revisión).
   - Verificado (2026-12-29) con Playwright, comparando el código anterior y el nuevo sobre la misma base temporal: `ADMIN` y `ACCOUNTANT` ven el mismo texto y las mismas gráficas (el texto del contador difirió en la primera de cinco corridas, sin causa identificada, y coincidió en las otras cuatro); la `SECRETARY` no recibe ninguna de las cuatro cifras ni siquiera en el HTML; al invocar cada acción financiera recibe "Sin permiso", y sin sesión, "No autenticado".
   `src/actions/dashboard.ts:getFinancialDashboard`, `src/actions/dashboard.ts:getOperationalDashboard`, `src/app/(admin)/admin/page.tsx`, `src/actions/expenses.ts`, `src/actions/investments.ts`
-- **US-76** ⬜ Como `ADMIN`, quiero que la secretaria no vea ganancias ni totales gastados en Ventas y Compras, y que el contador pueda consultar Ganancias, para que cada rol vea las mismas cifras en todo el panel que en el dashboard (resto del hallazgo M2 de `docs/seguridad/2026-12-29-revision-4.md`).
+- **US-76** ✅ Como `ADMIN`, quiero que la secretaria no vea ganancias ni totales gastados en Ventas y Compras, y que el contador pueda consultar Ganancias, para que cada rol vea las mismas cifras en todo el panel que en el dashboard (resto del hallazgo M2 de `docs/seguridad/2026-12-29-revision-4.md`).
   - Criterio: la `SECRETARY` no ve la columna "Ganancia" en el listado de Ventas, ni la ganancia por línea ni la "Ganancia neta" en el detalle de una venta; `ADMIN` y `ACCOUNTANT` las ven igual que hoy.
   - Criterio: la `SECRETARY` no ve "Total gastado" en Compras, y ese total no viaja en la página que recibe; sigue viendo el monto de cada compra.
   - Criterio: la `SECRETARY` sigue registrando ventas y compras y editando el valor de compra y el costo de producción de una venta. Como ve esos costos, podría calcular la ganancia de una venta a mano: se acepta.
   - Criterio: el `ACCOUNTANT` ve en Ganancias las mismas cifras que el `ADMIN`, en solo lectura; hoy la página le sale vacía.
   - Criterio: una `SECRETARY` que entra a `/admin/ganancias` o invoca su lectura directamente no recibe cifras.
+  - Criterio (2026-12-29): tampoco ve la ganancia por línea ni la "Ganancia estimada" al registrar una venta. "Ganancias" no aparece en su menú y `/admin/ganancias` la lleva al dashboard.
+  - Criterio (2026-12-29): en el listado de Ventas los costos ya no viajan al navegador de ningún rol; la ganancia se calcula en el servidor.
+  - Verificado (2026-12-29) con Playwright, comparando el código anterior y el nuevo sobre la misma base temporal: `ADMIN` ve lo mismo que antes en Ventas, detalle, venta nueva, Compras y Ganancias; `ACCOUNTANT` ve lo mismo en las cuatro primeras y en Ganancias las cifras del dueño; la `SECRETARY` no recibe ganancias ni el total gastado, tampoco en el HTML del listado de Ventas y de Compras, y al invocar la lectura de Ganancias recibe "Sin permiso", pero registra ventas y edita costos.
+  - Bug corregido: el año de Ganancias no se validaba con Zod; un año inválido o sin datos en la URL ahora muestra el actual (probado con `abc`, `99999`, `1e3`, `-1` y vacío).
+  `src/lib/roles.ts:canSeeFinancials`, `src/actions/ganancias.ts`, `src/app/(admin)/admin/ventas/page.tsx`, `src/app/(admin)/admin/ventas/[id]/SaleItemsEditor.tsx`, `src/components/admin/SaleForm.tsx`, `src/app/(admin)/admin/compras/page.tsx`, `src/app/(admin)/admin/ganancias/page.tsx`, `src/components/admin/Sidebar.tsx`
 
 ## Épico J — Usuarios del negocio
 

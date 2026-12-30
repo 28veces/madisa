@@ -1,6 +1,8 @@
 export const dynamic = "force-dynamic";
 
 import { getGananciasByYear, getAvailableYears } from "@/actions/ganancias";
+import { requireBusiness } from "@/lib/require-auth";
+import { canSeeFinancials } from "@/lib/roles";
 import { formatCurrency } from "@/lib/utils";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -12,10 +14,15 @@ interface Props {
 }
 
 export default async function GananciasPage({ searchParams }: Props) {
+  const { role } = await requireBusiness();
+  if (!canSeeFinancials(role)) redirect("/admin");
+
   const params = await searchParams;
   const years = await getAvailableYears();
   const currentYear = new Date().getFullYear();
-  const selectedYear = parseInt(params.year ?? String(currentYear));
+  // Un año que no es del negocio (o inválido) en la URL muestra el actual
+  const requestedYear = Number(params.year);
+  const selectedYear = years.includes(requestedYear) ? requestedYear : currentYear;
 
   const { byMonth, partners } = await getGananciasByYear(selectedYear).catch(() => ({
     byMonth: [],
@@ -46,7 +53,7 @@ export default async function GananciasPage({ searchParams }: Props) {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {partners.length === 0 && (
+          {partners.length === 0 && role === "ADMIN" && (
             <Link href="/admin/configuracion" className="text-sm text-rose-600 hover:underline">
               Configura los socios primero →
             </Link>
