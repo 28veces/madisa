@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageRole } from "@/lib/require-page-role";
 import { getBusinessUsers } from "@/actions/users";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ const roleLabels: Record<string, { label: string; color: string }> = {
 };
 
 export default async function UsuariosPage() {
+  await requirePageRole(["ADMIN"]);
   const users = await getBusinessUsers().catch(() => []);
 
   return (

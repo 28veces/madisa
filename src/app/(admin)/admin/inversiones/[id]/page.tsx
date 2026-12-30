@@ -1,3 +1,4 @@
+import { requirePageRole } from "@/lib/require-page-role";
 import InvestmentForm from "@/components/admin/InvestmentForm";
 import { getInvestmentWithContributions } from "@/actions/investments";
 import { getPartners } from "@/actions/partners";
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default async function InversionPage({ params }: Props) {
+  await requirePageRole(["ADMIN"], "/admin/inversiones");
   const { id } = await params;
   const [investment, partners] = await Promise.all([
     getInvestmentWithContributions(id).catch(() => null),

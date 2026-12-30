@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageRole } from "@/lib/require-page-role";
 import { notFound } from "next/navigation";
 import { getRecurringExpense } from "@/actions/recurring-expenses";
 import RecurringExpenseForm from "@/components/admin/RecurringExpenseForm";
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default async function EditarEgresoFijoPage({ params }: Props) {
+  await requirePageRole(["ADMIN"], "/admin/egresos");
   const { id } = await params;
   const recurring = await getRecurringExpense(id).catch(() => null);
   if (!recurring) notFound();

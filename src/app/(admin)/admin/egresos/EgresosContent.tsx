@@ -25,7 +25,7 @@ interface Props {
   monthlyExpenses: number;
   // Sección de egresos fijos, que se muestra debajo del encabezado
   recurringSection?: React.ReactNode;
-  // Solo el ADMIN puede eliminar (deleteExpense lo vuelve a exigir en el servidor)
+  // Solo el ADMIN crea, edita o elimina (las actions lo vuelven a exigir en el servidor)
   canManage: boolean;
 }
 
@@ -68,11 +68,13 @@ export default function EgresosContent({ expenses, totalExpenses, monthlyExpense
             {" • "}Total: <span className="font-bold text-gray-900">{formatCurrency(totalExpenses)}</span>
           </p>
         </div>
-        <Link href="/admin/egresos/nuevo">
-          <Button className="bg-rose-600 hover:bg-rose-700">
-            <Plus className="h-4 w-4 mr-2" /> Nuevo egreso
-          </Button>
-        </Link>
+        {canManage && (
+          <Link href="/admin/egresos/nuevo">
+            <Button className="bg-rose-600 hover:bg-rose-700">
+              <Plus className="h-4 w-4 mr-2" /> Nuevo egreso
+            </Button>
+          </Link>
+        )}
       </div>
 
       {recurringSection}
@@ -98,13 +100,13 @@ export default function EgresosContent({ expenses, totalExpenses, monthlyExpense
                 <th className="text-center py-3 px-4 font-medium text-gray-600">Recurrente</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-600">Fecha</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-600">Notas</th>
-                <th className="text-right py-3 px-4 font-medium text-gray-600">Acciones</th>
+                {canManage && <th className="text-right py-3 px-4 font-medium text-gray-600">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {paginated.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="text-center py-10 text-gray-400">
+                  <td colSpan={canManage ? 7 : 6} className="text-center py-10 text-gray-400">
                     Sin egresos registrados.
                   </td>
                 </tr>
@@ -119,16 +121,18 @@ export default function EgresosContent({ expenses, totalExpenses, monthlyExpense
                   </td>
                   <td className="py-3 px-4 text-gray-500 text-xs">{formatDate(exp.expenseDate)}</td>
                   <td className="py-3 px-4 text-gray-600 text-xs">{exp.notes}</td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link href={`/admin/egresos/${exp.id}`} aria-label={`Editar ${exp.description}`}>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </Link>
-                      {canManage && <DeleteExpenseButton id={exp.id} label={exp.description} />}
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="py-3 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Link href={`/admin/egresos/${exp.id}`} aria-label={`Editar ${exp.description}`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </Link>
+                        <DeleteExpenseButton id={exp.id} label={exp.description} />
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

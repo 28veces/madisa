@@ -1,7 +1,9 @@
+import { requirePageRole } from "@/lib/require-page-role";
 import InvestmentForm from "@/components/admin/InvestmentForm";
 import { getPartners } from "@/actions/partners";
 
 export default async function NuevaInversionPage() {
+  await requirePageRole(["ADMIN"], "/admin/inversiones");
   const partners = await getPartners().catch(() => []);
 
   return (

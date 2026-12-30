@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageRole } from "@/lib/require-page-role";
 import { getPartners } from "@/actions/partners";
 import { getPartnerInvestmentSummary } from "@/actions/investments";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -16,6 +17,8 @@ const categoryLabels: Record<string, string> = {
 };
 
 export default async function SociosPage() {
+  const { role } = await requirePageRole(["ADMIN", "ACCOUNTANT"]);
+  const canManage = role === "ADMIN";
   const [partners, partnerSummary] = await Promise.all([
     getPartners().catch(() => []),
     getPartnerInvestmentSummary().catch(() => []),
@@ -34,9 +37,11 @@ export default async function SociosPage() {
       <div className="space-y-4 max-w-2xl">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Socios</h1>
-          <p className="text-gray-500 text-sm mt-1">Gestiona los socios y su distribución de ganancias</p>
+          <p className="text-gray-500 text-sm mt-1">
+            {canManage ? "Gestiona los socios y su distribución de ganancias" : "Socios y su distribución de ganancias"}
+          </p>
         </div>
-        <SociosClient partners={partnersData} totalPct={totalPct} />
+        <SociosClient partners={partnersData} totalPct={totalPct} canManage={canManage} />
       </div>
 
       {/* Resumen de inversiones por socio */}
@@ -49,7 +54,7 @@ export default async function SociosPage() {
         {partnerSummary.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center text-gray-400 text-sm">
-              Aún no hay aportes registrados. Al crear una inversión podrás asignarla a uno o varios socios.
+              Aún no hay aportes registrados.{canManage && " Al crear una inversión podrás asignarla a uno o varios socios."}
             </CardContent>
           </Card>
         ) : (

@@ -1,10 +1,16 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageRole } from "@/lib/require-page-role";
+import { redirect } from "next/navigation";
 import { getPartners, createPartner, updatePartner, deletePartner } from "@/actions/partners";
 import { formatCurrency } from "@/lib/utils";
 import ConfiguracionClient from "./ConfiguracionClient";
 
 export default async function ConfiguracionPage() {
+  const { role } = await requirePageRole(["ADMIN", "ACCOUNTANT"]);
+  // Repite la gestión de socios: el contador los consulta en Socios, en solo lectura
+  if (role !== "ADMIN") redirect("/admin/socios");
+
   const partners = await getPartners().catch(() => []);
   const partnersData = partners.map(p => ({
     ...p,

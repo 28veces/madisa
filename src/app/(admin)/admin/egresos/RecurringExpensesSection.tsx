@@ -103,7 +103,9 @@ export default function RecurringExpensesSection({ rows, canManage }: Props) {
 
       {rows.length === 0 ? (
         <p className="text-sm text-gray-400 px-4 py-6 text-center">
-          Sin egresos fijos. Agrega los que se repiten (fumigación, permisos, alquiler…) y te avisamos cuando toque pagarlos.
+          {canManage
+            ? "Sin egresos fijos. Agrega los que se repiten (fumigación, permisos, alquiler…) y te avisamos cuando toque pagarlos."
+            : "Sin egresos fijos registrados."}
         </p>
       ) : (
         <div className="overflow-x-auto">
