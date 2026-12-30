@@ -5,6 +5,9 @@ import { requireBusiness } from "@/lib/require-auth";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
+// Un id que no sea texto (undefined, un filtro de Prisma…) no debe llegar a una consulta (US-75)
+const idSchema = z.string().min(1);
+
 const investmentSchema = z.object({
   description: z.string().min(1, "La descripción es requerida"),
   amount: z.number().positive("El monto debe ser mayor a 0"),
@@ -67,6 +70,7 @@ export async function updateInvestment(
   contributions: ContributionInput[] = []
 ) {
   const { businessId } = await requireBusiness(["ADMIN"]);
+  if (!idSchema.safeParse(id).success) return { success: false, message: "Inversión no encontrada" };
 
   try {
     const parsed = investmentSchema.parse(formData);
@@ -76,7 +80,7 @@ export async function updateInvestment(
     const validContributions = await parseContributions(businessId, contributions);
 
     const updated = await prisma.$transaction([
-      prisma.investmentContribution.deleteMany({ where: { investmentId: id } }),
+      prisma.investmentContribution.deleteMany({ where: { investmentId: id, investment: { businessId } } }),
       prisma.investment.update({
         where: { id },
         data: {
@@ -100,6 +104,7 @@ export async function updateInvestment(
 
 export async function deleteInvestment(id: string) {
   const { businessId } = await requireBusiness(["ADMIN"]);
+  if (!idSchema.safeParse(id).success) return { success: false, message: "Inversión no encontrada" };
 
   try {
     // Verificar que la inversión pertenece al negocio
@@ -137,6 +142,7 @@ export async function getInvestments() {
 
 export async function getInvestment(id: string) {
   const { businessId } = await requireBusiness(["ADMIN", "ACCOUNTANT"]);
+  if (!idSchema.safeParse(id).success) return null;
 
   try {
     const investment = await prisma.investment.findFirst({
@@ -206,6 +212,7 @@ export async function getPartnerInvestmentSummary() {
 
 export async function getInvestmentWithContributions(id: string) {
   const { businessId } = await requireBusiness(["ADMIN", "ACCOUNTANT"]);
+  if (!idSchema.safeParse(id).success) return null;
   const investment = await prisma.investment.findFirst({
     where: { id, businessId },
     include: { contributions: { include: { partner: true } } },

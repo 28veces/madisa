@@ -8,6 +8,9 @@ import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getAvailableStock, getAverageUnitCosts, lineCost } from "@/lib/stock";
 import { MAX_ORDER_QUANTITY } from "@/lib/utils";
 
+const MAX_ORDER_LINES = 50;
+const TOO_MANY_LINES = "El pedido tiene demasiados artículos";
+
 // El precio y el total no se reciben: se calculan en el servidor con los precios del catálogo.
 const publicOrderSchema = z.object({
   clientName: z.string().trim().min(1, "Ingresa tu nombre").max(100, "El nombre es demasiado largo"),
@@ -28,7 +31,7 @@ const publicOrderSchema = z.object({
       })
     )
     .min(1, "El carrito está vacío")
-    .max(50, "El pedido tiene demasiados artículos"),
+    .max(MAX_ORDER_LINES, TOO_MANY_LINES),
   businessLine: z.nativeEnum(BusinessLine).optional(),
   notes: z.string().trim().max(500, "La nota es demasiado larga").optional(),
 });
@@ -42,6 +45,10 @@ const ORDER_WINDOW_MS = 10 * 60 * 1000;
 class PublicOrderError extends Error {}
 
 export async function createPublicOrder(data: PublicOrderData) {
+  // Segunda defensa: hasta Zod 4.6.5 se validaba cada línea antes de aplicar el máximo y una lista enorme agotaba la memoria (US-74)
+  if (Array.isArray(data?.items) && data.items.length > MAX_ORDER_LINES) {
+    return { success: false, message: TOO_MANY_LINES };
+  }
   const parsed = publicOrderSchema.safeParse(data);
   if (!parsed.success) {
     return { success: false, message: parsed.error.issues[0]?.message ?? "Datos del pedido inválidos" };
