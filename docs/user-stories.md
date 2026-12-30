@@ -209,7 +209,14 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
 
 - **US-36** ✅ Como `ADMIN`/`SECRETARY`/`ACCOUNTANT`, quiero ver un resumen del mes (ventas, gastos, margen), ventas recientes, productos con poco stock y gráficas de tendencia anual, todo aislado a mi negocio. Desde US-62 la `SECRETARY` ve solo la parte operativa.
   `src/app/(admin)/admin/page.tsx`
-- **US-37** ⬜ Como `ADMIN`, quiero que "productos con stock bajo" use un umbral real (hoy solo lista 5 productos activos, no calcula si el stock está realmente bajo).
+- **US-37** ✅ Como `ADMIN`, quiero que "productos con stock bajo" use un umbral real (hoy solo lista 5 productos activos, no calcula si el stock está realmente bajo).
+  - Criterio (2026-12-29), decisión del responsable: cuenta como stock bajo un producto activo con 5 unidades disponibles o menos, incluidos los agotados. El límite es el mismo para todos.
+  - Criterio (2026-12-29): el stock se calcula con `src/lib/stock.ts`; los productos sin artículo de inventario (arreglos, servicios) no se listan.
+  - Criterio (2026-12-29): la lista muestra las unidades ("Quedan 5", "Agotado", "Faltan 3"), va del más urgente al menos y enseña hasta 10, con el número de los restantes y un enlace a Inventario.
+  - Criterio (2026-12-29): si no hay ninguno se dice "Ningún producto tiene stock bajo"; si falla la consulta, "No se pudo consultar el stock", no que todo está bien. Los pedidos y las ventas recientes se siguen mostrando.
+  - Criterio (2026-12-29): Inventario marca en ámbar con el mismo límite (antes, 3 o menos).
+  - Verificado (2026-12-29) con Playwright y una base temporal, con los tres roles: salen los productos con 5, 1, 0 y −3 unidades; no salen los de 6, los inactivos, los de otro negocio ni el que solo tenía una venta cancelada. El resto del dashboard del `ADMIN` es igual al anterior.
+  `src/actions/dashboard.ts:getLowStock`, `src/lib/low-stock.ts`, `src/app/(admin)/admin/page.tsx`, `src/app/(admin)/admin/inventario/InventarioContent.tsx`
 - **US-62** ✅ Como `ADMIN`, quiero decidir qué cifras del dashboard ve cada rol y que se obtengan con una Server Action, para que la secretaria no vea ventas, gastos y margen si no corresponde (hallazgo M2 de `docs/seguridad/2026-10-15-revision-2.md`).
   - Criterio: las consultas del dashboard salen de `src/app/(admin)/admin/page.tsx` y pasan a una Server Action con `requireBusiness` y roles explícitos.
   - Criterio: una `SECRETARY` no ve los totales de ventas, gastos ni margen del mes (o los ve, si el negocio lo decide así; la decisión queda escrita en la historia).

@@ -11,6 +11,7 @@ import { DollarSign, ShoppingBag, TrendingDown, Package, AlertTriangle, Calendar
 import { getFinancialDashboard, getOperationalDashboard } from "@/actions/dashboard";
 import { countDueRecurringExpenses } from "@/actions/recurring-expenses";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { LOW_STOCK_THRESHOLD } from "@/lib/low-stock";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -31,7 +32,13 @@ const emptyFinancial = {
   yearlySummaryData: [],
 };
 
-const emptyOperational = { pendingOrders: 0, inProgressOrders: 0, lowStockProducts: [], recentSales: [] };
+const emptyOperational = { pendingOrders: 0, inProgressOrders: 0, lowStock: null, recentSales: [] };
+
+function stockLabel(available: number) {
+  if (available < 0) return `Faltan ${-available}`; // vendido bajo pedido sin stock (US-64)
+  if (available === 0) return "Agotado";
+  return available === 1 ? "Queda 1" : `Quedan ${available}`;
+}
 
 type FinancialData = Awaited<ReturnType<typeof getFinancialDashboard>>;
 
@@ -184,22 +191,37 @@ export default async function DashboardPage() {
               <AlertTriangle className="h-4 w-4 text-amber-500" />
               Productos con stock bajo
             </CardTitle>
+            <p className="text-xs text-gray-500">Productos activos con {LOW_STOCK_THRESHOLD} unidades o menos</p>
           </CardHeader>
           <CardContent>
-            {data.lowStockProducts.length === 0 ? (
+            {!data.lowStock ? (
+              <p className="text-sm text-gray-400 text-center py-4">No se pudo consultar el stock</p>
+            ) : data.lowStock.total === 0 ? (
               <p className="text-sm text-gray-400 text-center py-4">
-                Todo el inventario está bien
+                Ningún producto tiene stock bajo
               </p>
             ) : (
               <div className="space-y-2">
-                {data.lowStockProducts.map((p) => (
+                {data.lowStock.products.map((p) => (
                   <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0">
                     <p className="text-sm font-medium text-gray-900">{p.name}</p>
-                    <Badge variant="outline" className="text-amber-600 border-amber-200">
-                      Ver en catálogo
+                    <Badge
+                      variant="outline"
+                      className={p.available <= 0 ? "text-red-600 border-red-200" : "text-amber-600 border-amber-200"}
+                    >
+                      {stockLabel(p.available)}
                     </Badge>
                   </div>
                 ))}
+                <div className="flex items-center justify-between pt-1 text-sm">
+                  <span className="text-gray-500">
+                    {data.lowStock.total > data.lowStock.products.length &&
+                      `y ${data.lowStock.total - data.lowStock.products.length} más`}
+                  </span>
+                  <Link href="/admin/inventario" className="text-rose-600 hover:underline">
+                    Ver inventario
+                  </Link>
+                </div>
               </div>
             )}
           </CardContent>
