@@ -156,7 +156,7 @@ export async function getInvestment(id: string) {
 }
 
 export async function getTotalInvestments(year?: number) {
-  const { businessId } = await requireBusiness();
+  const { businessId } = await requireBusiness(["ADMIN", "ACCOUNTANT"]);
 
   try {
     const investments = await prisma.investment.findMany({
