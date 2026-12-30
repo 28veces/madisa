@@ -332,6 +332,16 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Verificado con Playwright contra una base temporal (18 comprobaciones): el ADMIN ve y guarda el tope (5); el formulario no envía 0 y el servidor rechaza 0 enviado a mano; la SECRETARY no ve el campo y si inyecta `backorderLimit`/`allowBackorder` no cambia nada (control: la misma inyección como ADMIN sí aplica); la tarjeta muestra "hasta 5 bajo pedido" y no deja pasar de 5; el carrito avisa el tope y deshabilita el +; 6 unidades y 3 + 3 en dos líneas se rechazan con "Solo se pueden pedir 5 unidades bajo pedido…" sin crear ventas; 5 unidades se crean con `backorderQuantity` 5; un producto sin bajo pedido sigue con "Stock insuficiente". Regresión de US-65: 22/22.
   - Migración `20261017000000_product_backorder_limit`: solo agrega `backorderLimit INTEGER NOT NULL DEFAULT 10`; `prisma migrate diff` contra la base migrada queda vacío.
   `src/actions/public-orders.ts:createPublicOrder`, `src/actions/products.ts:backorderValue`, `src/lib/utils.ts:orderLimit`, `src/components/admin/ProductForm.tsx`, `src/components/public/ProductCard.tsx`, `src/app/(public)/carrito/page.tsx`
+- **US-74** ⬜ Como dueño del negocio, quiero que la app use versiones de Next.js y Zod sin las fallas publicadas en octubre de 2026, para que nadie pueda tumbar el sitio con peticiones manipuladas (hallazgos A1 y A2 de `docs/seguridad/2026-12-29-revision.md`).
+  - Criterio: `next` y `eslint-config-next` quedan en 16.5.3 o superior y `zod` en 4.6.6 o superior; `npm audit --omit=dev` ya no reporta avisos en `next` ni en el `zod` que usa la app.
+  - Criterio: un pedido público con más de 50 líneas se rechaza con "El pedido tiene demasiados artículos" sin validar cada línea: una lista de 1 millón de elementos se rechaza en menos de 100 ms.
+  - Criterio: un pedido normal se crea igual que antes, y uno con datos inválidos (cantidad 0, teléfono vacío) sigue mostrando su mensaje.
+  - Criterio: `npm run build` pasa y el login, el catálogo público y una venta del panel funcionan igual que antes.
+- **US-75** ⬜ Como dueño del negocio, quiero que las acciones de inversiones, ventas y salidas validen el identificador que reciben, para que una petición manipulada no pueda tocar un registro distinto ni los aportes de otro negocio (hallazgos M4 y B11 de `docs/seguridad/2026-12-29-revision.md`).
+  - Criterio: las acciones de `investments.ts`, `sales.ts` e `inventory-adjustments.ts` que reciben un `id` lo validan con Zod antes de consultar la base; un `id` vacío, indefinido o que no sea texto se rechaza con el mismo mensaje que un registro inexistente.
+  - Criterio: al editar una inversión, el borrado de aportes filtra también por el negocio de la sesión.
+  - Criterio: enviar `{ not: "" }` como `id` a `updateInvestment` no cambia ningún aporte, ni propio ni de otro negocio.
+  - Criterio: editar y eliminar inversiones, cambiar el estado de una venta y editar una salida siguen funcionando igual con datos válidos.
 
 ## Épico N — Usabilidad del panel
 
