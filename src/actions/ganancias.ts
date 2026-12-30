@@ -1,9 +1,12 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { z } from "zod";
 import { requireBusiness } from "@/lib/require-auth";
 import { UserRole } from "@prisma/client";
 import { getAverageUnitCosts } from "@/lib/stock";
+
+const yearSchema = z.number().int().min(2000).max(2100);
 
 const MONTHS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -11,7 +14,8 @@ const MONTHS = [
 ];
 
 export async function getGananciasByYear(year: number) {
-  const { businessId } = await requireBusiness([UserRole.ADMIN]);
+  const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.ACCOUNTANT]);
+  if (!yearSchema.safeParse(year).success) throw new Error("Año inválido");
   const start = new Date(year, 0, 1);
   const end = new Date(year + 1, 0, 1);
 
@@ -109,7 +113,7 @@ export async function getGananciasByYear(year: number) {
 }
 
 export async function getAvailableYears(): Promise<number[]> {
-  const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY, UserRole.ACCOUNTANT]);
+  const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.ACCOUNTANT]);
   const first = await prisma.sale.findFirst({
     where: { businessId },
     orderBy: { createdAt: "asc" },

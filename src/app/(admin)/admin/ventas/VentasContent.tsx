@@ -11,9 +11,6 @@ import UpdateSaleStatusButton from "./UpdateSaleStatusButton";
 
 interface SaleItem {
   quantity: number;
-  unitPrice: number;
-  productionCost: number;
-  extraCost: number;
   backorderQuantity: number;
   inventoryItem: { description: string };
 }
@@ -25,11 +22,13 @@ interface Sale {
   totalAmount: number;
   status: string;
   createdAt: string | Date;
+  profit: number | null;
   items: SaleItem[];
 }
 
 interface Props {
   sales: Sale[];
+  showProfit: boolean;
 }
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
@@ -41,7 +40,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 
 const PAGE_SIZE = 10;
 
-export default function VentasContent({ sales }: Props) {
+export default function VentasContent({ sales, showProfit }: Props) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -113,7 +112,7 @@ export default function VentasContent({ sales }: Props) {
                 <th className="text-left py-3 px-4 font-medium text-gray-600">Cliente</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-600">Artículos</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Total</th>
-                <th className="text-right py-3 px-4 font-medium text-gray-600">Ganancia</th>
+                {showProfit && <th className="text-right py-3 px-4 font-medium text-gray-600">Ganancia</th>}
                 <th className="text-center py-3 px-4 font-medium text-gray-600">Estado</th>
                 <th className="text-left py-3 px-4 font-medium text-gray-600">Fecha</th>
                 <th className="text-right py-3 px-4 font-medium text-gray-600">Acciones</th>
@@ -122,17 +121,13 @@ export default function VentasContent({ sales }: Props) {
             <tbody className="divide-y divide-gray-50">
               {paginated.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="text-center py-10 text-gray-400">
+                  <td colSpan={showProfit ? 7 : 6} className="text-center py-10 text-gray-400">
                     Sin ventas registradas.
                   </td>
                 </tr>
               )}
               {paginated.map((sale) => {
                 const statusInfo = STATUS_LABELS[sale.status] ?? STATUS_LABELS.PENDING;
-                const ganancia = sale.items.reduce(
-                  (s, i) => s + i.quantity * Number(i.unitPrice) - Number(i.productionCost) - Number(i.extraCost),
-                  0
-                );
                 return (
                   <tr key={sale.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="py-3 px-4">
@@ -152,11 +147,13 @@ export default function VentasContent({ sales }: Props) {
                     <td className="py-3 px-4 text-right font-bold text-gray-900">
                       {formatCurrency(Number(sale.totalAmount))}
                     </td>
-                    <td className="py-3 px-4 text-right font-semibold">
-                      <span className={ganancia >= 0 ? "text-green-600" : "text-red-600"}>
-                        {formatCurrency(ganancia)}
-                      </span>
-                    </td>
+                    {showProfit && (
+                      <td className="py-3 px-4 text-right font-semibold">
+                        <span className={(sale.profit ?? 0) >= 0 ? "text-green-600" : "text-red-600"}>
+                          {formatCurrency(sale.profit ?? 0)}
+                        </span>
+                      </td>
+                    )}
                     <td className="py-3 px-4 text-center">
                       <Badge className={statusInfo.color}>{statusInfo.label}</Badge>
                     </td>

@@ -22,7 +22,7 @@ interface Purchase {
 
 interface Props {
   purchases: Purchase[];
-  totalGastado: number;
+  totalGastado: number | null;
   canDelete: boolean;
 }
 
@@ -74,8 +74,12 @@ export default function ComprasContent({ purchases, totalGastado, canDelete }: P
           <h1 className="text-2xl font-bold text-gray-900">Compras / Gastos</h1>
           <p className="text-gray-500 text-sm mt-1">
             {filtered.length === purchases.length
-              ? `${purchases.length} registros · Total gastado: ${formatCurrency(totalGastado)}`
-              : `${filtered.length} de ${purchases.length} registros · Total: ${formatCurrency(filteredTotal)}`}
+              ? `${purchases.length} registros`
+              : `${filtered.length} de ${purchases.length} registros`}
+            {totalGastado !== null &&
+              (filtered.length === purchases.length
+                ? ` · Total gastado: ${formatCurrency(totalGastado)}`
+                : ` · Total: ${formatCurrency(filteredTotal)}`)}
           </p>
         </div>
         <Link href="/admin/compras/nueva">

@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
-import { UserRole } from "@prisma/client";
 import { requireBusiness } from "@/lib/require-auth";
+import { canSeeFinancials } from "@/lib/roles";
 import MetricCard from "@/components/admin/MetricCard";
 import SalesChart from "@/components/admin/SalesChart";
 import BusinessLineChart from "@/components/admin/BusinessLineChart";
@@ -92,7 +92,7 @@ function FinancialSummary({ data }: { data: FinancialData | typeof emptyFinancia
 export default async function DashboardPage() {
   const { role } = await requireBusiness();
   // La secretaria ve solo lo operativo: las cifras financieras ni se consultan (US-62)
-  const canSeeFinancial = role === UserRole.ADMIN || role === UserRole.ACCOUNTANT;
+  const canSeeFinancial = canSeeFinancials(role);
   const [data, financial, dueRecurring] = await Promise.all([
     getOperationalDashboard().catch(() => emptyOperational),
     canSeeFinancial ? getFinancialDashboard().catch(() => emptyFinancial) : emptyFinancial,
