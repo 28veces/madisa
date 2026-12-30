@@ -142,7 +142,7 @@ export async function deleteProduct(id: string) {
   return { success: true };
 }
 
-export async function getProducts(category?: Category, activeOnly = false) {
+export async function getProducts(category?: Category) {
   const { businessId } = await requireBusiness([
     UserRole.ADMIN,
     UserRole.SECRETARY,
@@ -152,7 +152,6 @@ export async function getProducts(category?: Category, activeOnly = false) {
     where: {
       businessId,
       ...(category ? { category } : {}),
-      ...(activeOnly ? { isActive: true } : {}),
     },
     include: {
       inventoryItem: {
@@ -166,6 +165,7 @@ export async function getProducts(category?: Category, activeOnly = false) {
 const publicProductsSchema = z.object({
   category: z.nativeEnum(Category).optional(),
   search: z.string().trim().max(100).optional(),
+  techniques: z.array(z.nativeEnum(Technique)).min(1).max(20).optional(),
 });
 
 // Minúsculas y sin tildes, para que "lapida" encuentre "Lápida" (US-65)
@@ -173,8 +173,8 @@ function normalizeText(text: string) {
   return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-export async function getPublicProducts(category?: Category, search?: string) {
-  const parsed = publicProductsSchema.safeParse({ category, search });
+export async function getPublicProducts(category?: Category, search?: string, techniques?: Technique[]) {
+  const parsed = publicProductsSchema.safeParse({ category, search, techniques });
   if (!parsed.success) return [];
 
   const businessId = await getActiveBusinessId();
@@ -187,6 +187,7 @@ export async function getPublicProducts(category?: Category, search?: string) {
       businessId,
       isActive: true,
       ...(parsed.data.category ? { category: parsed.data.category } : {}),
+      ...(parsed.data.techniques ? { technique: { in: parsed.data.techniques } } : {}),
     },
     include: {
       inventoryItem: {

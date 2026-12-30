@@ -1,58 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { Suspense } from "react";
-import { getProducts } from "@/actions/products";
-import ProductCard from "@/components/public/ProductCard";
-import { Skeleton } from "@/components/ui/skeleton";
+import TechniqueProducts from "@/components/public/TechniqueProducts";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-
-function ProductGridSkeleton() {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="space-y-3 rounded-3xl bg-white p-3">
-          <Skeleton className="aspect-square rounded-2xl bg-blush-deep" />
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-async function ProductGrid() {
-  const allProducts = await getProducts(undefined, true).catch(() => []);
-  const products = allProducts.filter(p => p.technique === "GRABADO" || p.technique === "BORDADO");
-
-  if (products.length === 0) {
-    return (
-      <div className="text-center py-16 px-4 rounded-3xl bg-white ring-1 ring-blush-deep text-ink/65">
-        <p className="text-4xl mb-4">💐</p>
-        <p className="font-bold text-ink">No hay arreglos disponibles.</p>
-        <p className="text-sm mt-1">Pronto habrá nuevos productos disponibles.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      {products.map((p) => (
-        <ProductCard
-          key={p.id}
-          id={p.id}
-          name={p.name}
-          description={p.description}
-          category={p.category}
-          technique={p.technique}
-          material={p.material}
-          basePrice={Number(p.basePrice)}
-          imageUrl={p.imageUrl ?? p.inventoryItem?.imageUrl}
-        />
-      ))}
-    </div>
-  );
-}
 
 export default function ArreglosPage() {
   return (
@@ -70,9 +20,11 @@ export default function ArreglosPage() {
         </p>
       </div>
 
-      <Suspense fallback={<ProductGridSkeleton />}>
-        <ProductGrid />
-      </Suspense>
+      <TechniqueProducts
+        techniques={["GRABADO", "BORDADO"]}
+        emptyIcon="💐"
+        emptyMessage="No hay arreglos disponibles."
+      />
     </div>
   );
 }
