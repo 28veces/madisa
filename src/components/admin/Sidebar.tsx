@@ -42,10 +42,13 @@ const navItems = [
   { href: "/admin/catalogo", label: "Catálogo público", icon: Store },
 ];
 
+// Secciones que la secretaria no puede usar (US-76, US-77)
+const financialHrefs = ["/admin/inversiones", "/admin/egresos", "/admin/ganancias"];
+
 export default function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
-  const items = navItems.filter(({ href }) => href !== "/admin/ganancias" || canSeeFinancials(session?.user?.role));
+  const items = navItems.filter(({ href }) => !financialHrefs.includes(href) || canSeeFinancials(session?.user?.role));
 
   return (
     <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 flex flex-col">

@@ -387,10 +387,12 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Criterio: el sitio público no cambia: sigue con su letra y con la letra manuscrita de los títulos (US-68).
   - Criterio: si Geist no carga (sin red o bloqueada), el texto cae a una letra sin serif del sistema, no a Times.
   - Criterio: el login y la super administración también usan Geist.
-- **US-77** ⬜ Como `SECRETARY`, quiero que el menú muestre solo las secciones que puedo usar, para no llegar a una pantalla de error. Hoy el menú le ofrece Egresos e Inversiones, y ambas páginas fallan con un error 500 porque sus lecturas exigen otro rol.
+- **US-77** ✅ Como `SECRETARY`, quiero que el menú muestre solo las secciones que puedo usar, para no llegar a una pantalla de error. Hoy el menú le ofrece Egresos e Inversiones, y ambas páginas fallan con un error 500 porque sus lecturas exigen otro rol.
   - Criterio: la `SECRETARY` no ve "Egresos" ni "Inversiones" en el menú lateral; `ADMIN` y `ACCOUNTANT` ven el mismo menú que hoy.
   - Criterio: una `SECRETARY` que abre por la dirección directa `/admin/egresos`, `/admin/inversiones` o sus páginas internas (nuevo, detalle y egresos fijos) llega al dashboard, sin error 500.
   - Criterio: las Server Actions de egresos e inversiones siguen rechazando a la `SECRETARY` con "Sin permiso"; ocultar el menú no reemplaza esa validación.
+  - Verificado (2026-12-29) con Playwright y una base temporal: la `SECRETARY` ve 11 opciones en el menú y las 8 páginas de egresos e inversiones la llevan al dashboard sin error 500; `ADMIN` y `ACCOUNTANT` conservan las 14 opciones y abren las 8 páginas; 13 acciones de egresos e inversiones invocadas como `SECRETARY` responden "Sin permiso".
+  `src/components/admin/Sidebar.tsx`, `src/app/(admin)/admin/egresos/layout.tsx`, `src/app/(admin)/admin/inversiones/layout.tsx`
 
 ---
 
