@@ -7,6 +7,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdjustmentReason, UserRole } from "@prisma/client";
 
+// Un id que no sea texto (undefined, un filtro de Prisma…) no debe llegar a una consulta (US-75)
+const idSchema = z.string().min(1);
+
 const adjustmentSchema = z.object({
   inventoryItemId: z.string().min(1, "Artículo requerido"),
   quantity: z.coerce.number().int().min(1, "La cantidad debe ser al menos 1"),
@@ -61,6 +64,7 @@ export async function createAdjustment(data: z.infer<typeof adjustmentSchema>) {
 
 export async function deleteAdjustment(id: string) {
   const { businessId } = await requireBusiness([UserRole.ADMIN]);
+  if (!idSchema.safeParse(id).success) throw new Error("Sin permiso");
   const adjustment = await prisma.inventoryAdjustment.findUnique({ where: { id } });
   if (!adjustment || adjustment.businessId !== businessId) throw new Error("Sin permiso");
 
@@ -80,6 +84,7 @@ export async function getAdjustments() {
 
 export async function getAdjustment(id: string) {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY, UserRole.ACCOUNTANT]);
+  if (!idSchema.safeParse(id).success) return null;
   return prisma.inventoryAdjustment.findFirst({
     where: { id, businessId },
     include: { inventoryItem: { select: { code: true, description: true, category: true } } },
@@ -88,6 +93,7 @@ export async function getAdjustment(id: string) {
 
 export async function updateAdjustment(id: string, data: z.infer<typeof adjustmentSchema>) {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY]);
+  if (!idSchema.safeParse(id).success) return { error: "Salida no encontrada" };
   const parsed = adjustmentSchema.safeParse(data);
   if (!parsed.success) {
     return { error: Object.values(parsed.error.flatten().fieldErrors).flat()[0] ?? "Datos inválidos" };

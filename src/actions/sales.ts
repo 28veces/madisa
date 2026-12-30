@@ -7,6 +7,9 @@ import { z } from "zod";
 import { SaleStatus, UserRole, BusinessLine } from "@prisma/client";
 import { stockInclude, availableStock, getAvailableStock, getAverageUnitCosts, lineCost } from "@/lib/stock";
 
+// Un id que no sea texto (undefined, un filtro de Prisma…) no debe llegar a una consulta (US-75)
+const idSchema = z.string().min(1);
+
 const saleItemSchema = z.object({
   inventoryItemId: z.string().min(1),
   quantity: z.coerce.number().int().min(1),
@@ -92,6 +95,7 @@ export async function createSale(data: z.infer<typeof saleSchema>) {
 
 export async function updateSaleStatus(id: string, status: SaleStatus) {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY]);
+  if (!idSchema.safeParse(id).success) return { error: "Sin permiso" };
   const parsedStatus = z.nativeEnum(SaleStatus).safeParse(status);
   if (!parsedStatus.success) return { error: "Estado inválido" };
   const newStatus = parsedStatus.data;
@@ -102,7 +106,7 @@ export async function updateSaleStatus(id: string, status: SaleStatus) {
         where: { id, businessId },
         include: { items: { select: { inventoryItemId: true, quantity: true, backorderQuantity: true } } },
       });
-      if (!sale) throw new Error("Sin permiso");
+      if (!sale) throw new SaleStatusError("Sin permiso");
 
       // Una venta cancelada no descuenta stock (US-69). Al reabrirla, las unidades que salieron
       // del inventario deben volver a estar disponibles; las que se registraron bajo pedido
@@ -153,6 +157,7 @@ class SaleStatusError extends Error {}
 
 export async function deleteSale(id: string) {
   const { businessId } = await requireBusiness([UserRole.ADMIN]);
+  if (!idSchema.safeParse(id).success) throw new Error("Sin permiso");
   const sale = await prisma.sale.findUnique({ where: { id } });
   if (!sale || sale.businessId !== businessId) throw new Error("Sin permiso");
 
@@ -173,6 +178,7 @@ export async function getSales() {
 
 export async function getSale(id: string) {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY, UserRole.ACCOUNTANT]);
+  if (!idSchema.safeParse(id).success) throw new Error("Sin permiso");
   const sale = await prisma.sale.findUnique({
     where: { id },
     include: { items: { include: { inventoryItem: true } } },
@@ -196,6 +202,7 @@ export async function updateSaleItemCosts(
   data: z.infer<typeof saleItemCostsSchema>
 ) {
   const { businessId } = await requireBusiness([UserRole.ADMIN, UserRole.SECRETARY]);
+  if (!idSchema.safeParse(saleId).success) return { error: "Sin permiso" };
   const parsed = saleItemCostsSchema.safeParse(data);
   if (!parsed.success) return { error: "Costos inválidos" };
 

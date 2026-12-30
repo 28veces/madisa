@@ -341,11 +341,14 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Verificado: build y lint sin avisos nuevos. Con Playwright contra la app compilada y una base temporal: catálogo público, login, páginas del panel, venta del panel y pedido normal (total 24); cantidad 0 y teléfono vacío muestran su mensaje; ningún envío manipulado creó ventas; las listas enormes se responden en menos de 0,5 s. Medido aparte: el tope previo tarda menos de 1 ms y Zod 4.6.7 por sí solo ya corta con un único error.
   - Quedan avisos de `npm audit` en dependencias indirectas (`cross-spawn`, `undici`, `es-toolkit`, el `zod` interno de `@vercel/blob` y la CLI de Prisma), analizados en la revisión de seguridad.
   `package.json`, `package-lock.json`, `src/actions/public-orders.ts:createPublicOrder`
-- **US-75** ⬜ Como dueño del negocio, quiero que las acciones de inversiones, ventas y salidas validen el identificador que reciben, para que una petición manipulada no pueda tocar un registro distinto ni los aportes de otro negocio (hallazgos M4 y B11 de `docs/seguridad/2026-12-29-revision.md`).
+- **US-75** ✅ Como dueño del negocio, quiero que las acciones de inversiones, ventas y salidas validen el identificador que reciben, para que una petición manipulada no pueda tocar un registro distinto ni los aportes de otro negocio (hallazgos M4 y B11 de `docs/seguridad/2026-12-29-revision.md`).
   - Criterio: las acciones de `investments.ts`, `sales.ts` e `inventory-adjustments.ts` que reciben un `id` lo validan con Zod antes de consultar la base; un `id` vacío, indefinido o que no sea texto se rechaza con el mismo mensaje que un registro inexistente.
   - Criterio: al editar una inversión, el borrado de aportes filtra también por el negocio de la sesión.
   - Criterio: enviar `{ not: "" }` como `id` a `updateInvestment` no cambia ningún aporte, ni propio ni de otro negocio.
   - Criterio: editar y eliminar inversiones, cambiar el estado de una venta y editar una salida siguen funcionando igual con datos válidos.
+  - Verificado (2026-12-29) con Playwright contra la app compilada y una base temporal con dos negocios: `updateInvestment`, `updateAdjustment` y `updateSaleStatus` con `{ not: "" }`, indefinido, vacío y una lista como `id` (12 ataques) se rechazan con su mensaje y sin cambios en la base; con datos válidos se edita y elimina una inversión, se cambia el estado de una venta y se edita una salida, sin tocar los aportes del otro negocio. Las demás acciones llevan la misma validación, revisada por lectura. Control: contra el código anterior el filtro llegaba a Prisma; la base tampoco cambiaba, porque la consulta fallaba.
+  - Bug corregido: esas peticiones mostraban al usuario el error interno de Prisma, y cambiar el estado de una venta inexistente fallaba sin ningún aviso.
+  `src/actions/investments.ts:updateInvestment`, `src/actions/inventory-adjustments.ts:updateAdjustment`, `src/actions/sales.ts:updateSaleStatus`
 
 ## Épico N — Usabilidad del panel
 
