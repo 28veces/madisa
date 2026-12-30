@@ -387,10 +387,18 @@ Roles: `SUPER_ADMIN` (gestiona negocios/admins), `ADMIN` (dueño del negocio), `
   - Criterio: el sitio público no cambia: sigue con su letra y con la letra manuscrita de los títulos (US-68).
   - Criterio: si Geist no carga (sin red o bloqueada), el texto cae a una letra sin serif del sistema, no a Times.
   - Criterio: el login y la super administración también usan Geist.
-- **US-77** ⬜ Como `SECRETARY`, quiero que el menú muestre solo las secciones que puedo usar, para no llegar a una pantalla de error. Hoy el menú le ofrece Egresos e Inversiones, y ambas páginas fallan con un error 500 porque sus lecturas exigen otro rol.
+- **US-77** ✅ Como `SECRETARY`, quiero que el menú muestre solo las secciones que puedo usar, para no llegar a una pantalla de error. Hoy el menú le ofrece Egresos e Inversiones, y ambas páginas fallan con un error 500 porque sus lecturas exigen otro rol.
   - Criterio: la `SECRETARY` no ve "Egresos" ni "Inversiones" en el menú lateral; `ADMIN` y `ACCOUNTANT` ven el mismo menú que hoy.
   - Criterio: una `SECRETARY` que abre por la dirección directa `/admin/egresos`, `/admin/inversiones` o sus páginas internas (nuevo, detalle y egresos fijos) llega al dashboard, sin error 500.
   - Criterio: las Server Actions de egresos e inversiones siguen rechazando a la `SECRETARY` con "Sin permiso"; ocultar el menú no reemplaza esa validación.
+  - Verificado (2026-12-29) con Playwright y una base temporal: la `SECRETARY` ve 11 opciones en el menú y las 8 páginas de egresos e inversiones la llevan al dashboard sin error 500; `ADMIN` y `ACCOUNTANT` conservan las 14 opciones y abren las 8 páginas; 13 acciones de egresos e inversiones invocadas como `SECRETARY` responden "Sin permiso".
+  `src/components/admin/Sidebar.tsx`, `src/app/(admin)/admin/egresos/layout.tsx`, `src/app/(admin)/admin/inversiones/layout.tsx`
+- **US-78** ⬜ Como `ADMIN`, quiero que cada rol vea solo las secciones y los botones que puede usar en Usuarios, Socios, Egresos e Inversiones, para que nadie encuentre botones que fallan ni mensajes falsos como "Sin usuarios creados".
+  - Criterio: "Usuarios" aparece en el menú solo para el `ADMIN`; `SECRETARY` y `ACCOUNTANT` que abren `/admin/usuarios` por la dirección directa llegan al dashboard.
+  - Criterio: "Socios" no aparece en el menú de la `SECRETARY`; si abre `/admin/socios` o `/admin/configuracion` por la dirección directa, llega al dashboard y no recibe los porcentajes de los socios, tampoco invocando su lectura.
+  - Criterio: el `ACCOUNTANT` ve en Socios los socios, porcentajes y aportes en solo lectura, sin botones de agregar, editar ni eliminar.
+  - Criterio: el `ACCOUNTANT` ve los listados de Egresos e Inversiones sin botones de crear, editar ni eliminar; si abre por la dirección directa una página de crear o editar, llega al listado.
+  - Criterio: el `ADMIN` conserva todas las opciones y botones, y las Server Actions de escritura siguen rechazando a los demás roles con "Sin permiso".
 
 ---
 
